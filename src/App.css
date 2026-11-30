@@ -6,6 +6,18 @@
   gap: 12px;
 }
 
+.text-entry h1 {
+  margin: 0 0 8px;
+  color: #20242c;
+  font-size: 2rem;
+}
+
+.text-entry h2 {
+  margin: 12px 0 0;
+  color: #20242c;
+  font-size: 1.125rem;
+}
+
 .text-entry label {
   color: #20242c;
   font-size: 1rem;
@@ -28,6 +40,11 @@
 
 .text-entry textarea::placeholder {
   color: #747b88;
+}
+
+.text-entry textarea[readonly] {
+  background: #eef0f4;
+  resize: none;
 }
 
 .text-entry textarea:focus-visible {
