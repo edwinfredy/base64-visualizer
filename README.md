@@ -2,7 +2,9 @@
 
 Viz64 is a barebones project for visualizing how text is converted to Base64.
 
-Enter text and follow the encoding process step by step:
+Enter text and follow the encoding process step by step. Press **Visualize** to
+convert the text to UTF-8 bytes, displayed as 8-bit binary octets separated by
+spaces.
 
 - Convert text to binary
 - Remove spaces
