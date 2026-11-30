@@ -20,3 +20,9 @@ spaces.
 npm install
 npm run dev
 ```
+
+## Deployment
+
+The GitHub Actions workflow deploys the site to GitHub Pages whenever changes
+are pushed to `master`. In the repository settings, set **Pages → Build and
+deployment → Source** to **GitHub Actions**.
