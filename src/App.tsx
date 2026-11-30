@@ -6,6 +6,7 @@ function App() {
       <h1>Viz64</h1>
       <label htmlFor="text-input">Enter Some Text</label>
       <textarea id="text-input" name="text" placeholder="Enter some text..." />
+      <button type="button">Visualize</button>
       <label htmlFor="text-input">Converting to Binary</label>
       <textarea aria-label="Binary output" readOnly />
       <label htmlFor="remove-spaces">Removing Spaces</label>
