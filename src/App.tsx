@@ -29,7 +29,7 @@ function App() {
     'Padding Last Group to Make 6 Bits (if needed)',
     'Converting Groups to Decimal',
     'Mapping Decimals to Base64 Characters',
-    'Adding Final Padding',
+    'Adding Final Padding (if needed)',
     'Removing Spaces',
   ]
   const divisionGroups = visualizedText.split(' ')
