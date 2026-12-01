@@ -3,9 +3,17 @@ import './App.css'
 
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
+function createHighlightColor() {
+  return `hsl(${Math.floor(Math.random() * 360)} 75% 84%)`
+}
+
 function App() {
   const [text, setText] = useState('')
   const [visualizedText, setVisualizedText] = useState('')
+  const [characterColors, setCharacterColors] = useState<string[]>([])
+  const [binarySegments, setBinarySegments] = useState<string[]>([])
+  const [binaryConvertedCount, setBinaryConvertedCount] = useState(0)
+  const [mergedSegmentCount, setMergedSegmentCount] = useState(0)
   const [stage, setStage] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const timers = useRef<number[]>([])
@@ -36,8 +44,41 @@ function App() {
 
   function handleTextChange(value: string) {
     if (isAnimating) return
+    const previousCharacters = Array.from(text)
+    const nextCharacters = Array.from(value)
+    let unchangedPrefixLength = 0
+    while (
+      unchangedPrefixLength < previousCharacters.length &&
+      unchangedPrefixLength < nextCharacters.length &&
+      previousCharacters[unchangedPrefixLength] === nextCharacters[unchangedPrefixLength]
+    ) {
+      unchangedPrefixLength += 1
+    }
+
+    let unchangedSuffixLength = 0
+    while (
+      unchangedSuffixLength < previousCharacters.length - unchangedPrefixLength &&
+      unchangedSuffixLength < nextCharacters.length - unchangedPrefixLength &&
+      previousCharacters[previousCharacters.length - unchangedSuffixLength - 1] ===
+        nextCharacters[nextCharacters.length - unchangedSuffixLength - 1]
+    ) {
+      unchangedSuffixLength += 1
+    }
+
+    const newCharacterCount =
+      nextCharacters.length - unchangedPrefixLength - unchangedSuffixLength
+    const nextCharacterColors = [
+      ...characterColors.slice(0, unchangedPrefixLength),
+      ...Array.from({ length: newCharacterCount }, createHighlightColor),
+      ...characterColors.slice(previousCharacters.length - unchangedSuffixLength),
+    ]
+
     setText(value)
     setVisualizedText('')
+    setCharacterColors(nextCharacterColors)
+    setBinarySegments([])
+    setBinaryConvertedCount(0)
+    setMergedSegmentCount(0)
     setStage(0)
   }
 
@@ -49,13 +90,18 @@ function App() {
       setStage(1)
       const characters = Array.from(text)
       const binaryGroups: string[] = []
+      setBinarySegments(characters)
+      setBinaryConvertedCount(0)
 
       for (let index = 0; index < characters.length; index += 1) {
         await delay()
         const bytes = new TextEncoder().encode(characters[index])
-        binaryGroups.push(
-          Array.from(bytes, (byte) => byte.toString(2).padStart(8, '0')).join(''),
-        )
+        const characterBinary = Array.from(bytes, (byte) =>
+          byte.toString(2).padStart(8, '0'),
+        ).join('')
+        binaryGroups.push(characterBinary)
+        setBinarySegments([...binaryGroups, ...characters.slice(index + 1)])
+        setBinaryConvertedCount(index + 1)
         const remainingText = characters.slice(index + 1).join('')
         setVisualizedText(`${binaryGroups.join(' ')}${remainingText ? ` ${remainingText}` : ''}`)
       }
@@ -63,11 +109,13 @@ function App() {
 
     else if (stage === 1) {
       setStage(2)
+      setMergedSegmentCount(1)
       let animatedText = visualizedText
       const spaceCount = visualizedText.split(' ').length - 1
       for (let index = 0; index < spaceCount; index += 1) {
         await delay()
         animatedText = animatedText.replace(' ', '')
+        setMergedSegmentCount(index + 2)
         setVisualizedText(animatedText)
       }
     }
@@ -143,7 +191,7 @@ function App() {
       <main className="text-entry">
         <h1>Viz64</h1>
         <h2>A Simple Base64 Encoding Visualizer</h2>
-        <label htmlFor="text-input">Text to encode</label>
+        <label htmlFor="text-input">Type something:</label>
         <textarea
           id="text-input"
           name="text"
@@ -154,7 +202,45 @@ function App() {
           />
         {stage > 0 && <h3 className="conversion-stage">{stages[stage]}</h3>}
         <div className="conversion-display" aria-live="polite">
-          <output className="conversion-result">{visualizedText}</output>
+          <output className="conversion-result">
+            {stage === 0
+              ? Array.from(text, (character, index) => (
+                  <span
+                    className="character-highlight"
+                    key={index}
+                    style={{ backgroundColor: characterColors[index] }}
+                  >
+                    {character}
+                  </span>
+                ))
+              : stage === 1
+                ? binarySegments.map((segment, index) => (
+                    <span key={index}>
+                      {index > 0 && index <= binaryConvertedCount ? ' ' : ''}
+                      <span
+                        className="character-highlight"
+                        style={{ backgroundColor: characterColors[index] }}
+                      >
+                        {segment}
+                      </span>
+                    </span>
+                  ))
+                : stage === 2
+                    ? binarySegments.map((segment, index) => (
+                        <span key={index}>
+                          {index > 0 && index >= mergedSegmentCount ? ' ' : ''}
+                          <span
+                            className="character-highlight"
+                            style={{
+                              backgroundColor: characterColors[index < mergedSegmentCount ? 0 : index],
+                            }}
+                          >
+                            {segment}
+                          </span>
+                        </span>
+                      ))
+                : visualizedText}
+          </output>
         </div>
         {stage < 7 ? (
           <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
