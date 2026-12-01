@@ -362,6 +362,7 @@ function App() {
         </div>
       </main>
       <footer className="github-footer">
+        <span>by Edwin Fredy</span>
         <a
           href="https://github.com/edwinfredy/base64-visualizer"
           target="_blank"

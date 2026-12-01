@@ -157,6 +157,16 @@
   font-weight: 600;
 }
 
+.github-footer span {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  color: var(--footer-foreground);
+  font-family: Arial, sans-serif;
+  font-weight: 100;
+  font-size: .8rem;
+}
+
 .github-footer svg {
   fill: currentColor;
   vertical-align: middle;
