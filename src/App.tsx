@@ -349,16 +349,25 @@ function App() {
           </output>
         </div>
         <div className="conversion-actions">
-          {isAnimating && canSpeedUp && (
-            <button className="speed-up-button" type="button" onClick={speedUp}>Speed Up</button>
-          )}
-          {stage < 8 ? (
-            <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
-              {isAnimating ? 'Converting...' : stage === 0 ? 'Visualize' : 'Keep Going'}
-            </button>
-          ) : (
-            <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
-          )}
+          <div className="speed-up-slot">
+            {isAnimating && canSpeedUp && (
+              <button className="speed-up-button" type="button" onClick={speedUp}>Speed Up</button>
+            )}
+          </div>
+          <div className="primary-action-slot">
+            {!isAnimating && (stage < 8 ? (
+              <button
+                className={stage > 0 ? 'keep-going-button' : undefined}
+                type="button"
+                onClick={keepGoing}
+                disabled={stage === 0 && !text}
+              >
+                {stage === 0 ? 'Visualize' : 'Keep Going'}
+              </button>
+            ) : (
+              <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
+            ))}
+          </div>
         </div>
       </main>
       <footer className="github-footer">

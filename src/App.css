@@ -104,6 +104,10 @@
   padding: 0 8px;
   font-size: 0.75em;
   line-height: 1;
+}
+
+.text-entry .speed-up-button,
+.text-entry .keep-going-button {
   animation: speed-up-appear 200ms ease-out;
 }
 
@@ -121,12 +125,17 @@
 
 .conversion-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 12px;
 }
 
+.primary-action-slot {
+  margin-left: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .text-entry .speed-up-button {
+  .text-entry .speed-up-button,
+  .text-entry .keep-going-button {
     animation-duration: 1ms;
   }
 }
