@@ -17,6 +17,8 @@ function App() {
   const [binarySegments, setBinarySegments] = useState<string[]>([])
   const [binaryConvertedCount, setBinaryConvertedCount] = useState(0)
   const [mergedSegmentCount, setMergedSegmentCount] = useState(0)
+  const [binaryPaddingNeeded, setBinaryPaddingNeeded] = useState(false)
+  const [finalPaddingNeeded, setFinalPaddingNeeded] = useState(false)
   const [stage, setStage] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const timers = useRef<number[]>([])
@@ -112,6 +114,8 @@ function App() {
     setBinarySegments([])
     setBinaryConvertedCount(0)
     setMergedSegmentCount(0)
+    setBinaryPaddingNeeded(false)
+    setFinalPaddingNeeded(false)
     setStage(0)
   }
 
@@ -175,6 +179,7 @@ function App() {
       const paddingNeeded = groups[lastGroupIndex]
         ? 6 - groups[lastGroupIndex].length
         : 0
+      setBinaryPaddingNeeded(paddingNeeded > 0)
       for (let index = 0; index < paddingNeeded; index += 1) {
         await delay()
         groups[lastGroupIndex] += '0'
@@ -213,6 +218,7 @@ function App() {
       const base64CharacterCount = visualizedText.replace(/ /g, '').length
       setEncodedGroupCount(base64CharacterCount)
       const paddingNeeded = (4 - (base64CharacterCount % 4)) % 4
+      setFinalPaddingNeeded(paddingNeeded > 0)
       setFinalPaddingColor(paddingNeeded > 0 ? createHighlightColor() : '')
       let animatedText = visualizedText
       for (let index = 0; index < paddingNeeded; index += 1) {
@@ -348,6 +354,15 @@ function App() {
                   : visualizedText}
           </output>
         </div>
+        {stage === 4 && !binaryPaddingNeeded && (
+          <div className="encoding-complete">Padding not needed this time</div>
+        )}
+        {stage === 7 && !finalPaddingNeeded && (
+          <div className="encoding-complete">Padding not needed this time</div>
+        )}
+        {stage === 8 && !isAnimating && (
+          <div className="encoding-complete">Encoding Complete!</div>
+        )}
         <div className="conversion-actions">
           <div className="speed-up-slot">
             {isAnimating && canSpeedUp && (
