@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -6,6 +6,8 @@ const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 function App() {
   const [text, setText] = useState('')
   const [stage, setStage] = useState(0)
+  const [isAnimating, setIsAnimating] = useState(false)
+  const timers = useRef<number[]>([])
 
   const stages = [
     'Enter Some Text',
@@ -18,72 +20,117 @@ function App() {
     'Adding final padding',
   ]
 
+  useEffect(() => {
+    return () => {
+      timers.current.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [])
+
+  function delay() {
+    return new Promise<void>((resolve) => {
+      const timer = window.setTimeout(() => resolve(), 500)
+      timers.current.push(timer)
+    })
+  }
+
   function handleTextChange(value: string) {
+    if (isAnimating) return
     setText(value)
     setStage(0)
   }
 
-  function keepGoing() {
+  async function keepGoing() {
+    if (isAnimating) return
+    setIsAnimating(true)
+
     if (stage === 0) {
-      const bytes = new TextEncoder().encode(text)
-      setText(Array.from(bytes, (byte) => byte.toString(2).padStart(8, '0')).join(' '))
       setStage(1)
-      return
+      const characters = Array.from(text)
+      const binaryGroups: string[] = []
+      setText(characters.join(''))
+
+      for (let index = 0; index < characters.length; index += 1) {
+        await delay()
+        const bytes = new TextEncoder().encode(characters[index])
+        binaryGroups.push(
+          Array.from(bytes, (byte) => byte.toString(2).padStart(8, '0')).join(''),
+        )
+        const remainingText = characters.slice(index + 1).join('')
+        setText(`${binaryGroups.join(' ')}${remainingText ? ` ${remainingText}` : ''}`)
+      }
     }
 
-    if (stage === 1) {
-      setText(text.replaceAll(' ', ''))
+    else if (stage === 1) {
       setStage(2)
-      return
+      let animatedText = text
+      const spaceCount = text.split(' ').length - 1
+      for (let index = 0; index < spaceCount; index += 1) {
+        await delay()
+        animatedText = animatedText.replace(' ', '')
+        setText(animatedText)
+      }
     }
 
-    if (stage === 2) {
-      setText(text.match(/.{1,6}/g)?.join(' ') ?? '')
+    else if (stage === 2) {
       setStage(3)
-      return
+      const groups = text.match(/.{1,6}/g) ?? []
+      let animatedText = ''
+      setText(animatedText)
+      for (const group of groups) {
+        await delay()
+        animatedText += `${group} `
+        setText(animatedText.trimEnd())
+      }
     }
 
-    if (stage === 3) {
+    else if (stage === 3) {
+      setStage(4)
       const groups = text.split(' ')
       const lastGroupIndex = groups.length - 1
-      if (groups[lastGroupIndex]) {
-        groups[lastGroupIndex] = groups[lastGroupIndex].padEnd(6, '0')
+      const paddingNeeded = groups[lastGroupIndex]
+        ? 6 - groups[lastGroupIndex].length
+        : 0
+      for (let index = 0; index < paddingNeeded; index += 1) {
+        await delay()
+        groups[lastGroupIndex] += '0'
+        setText(groups.join(' '))
       }
-      setText(groups.join(' '))
-      setStage(4)
-      return
     }
 
-    if (stage === 4) {
-      setText(
-        text
-          ? text
-              .split(' ')
-              .map((group) => Number.parseInt(group, 2).toString(10))
-              .join(' ')
-          : '',
-      )
+    else if (stage === 4) {
       setStage(5)
-      return
+      const groups = text.split(' ')
+      for (let index = 0; index < groups.length; index += 1) {
+        await delay()
+        groups[index] = Number.parseInt(groups[index], 2).toString(10)
+        setText(groups.join(' '))
+      }
     }
 
-    if (stage === 5) {
-      setText(
-        text
-          ? text
-              .split(' ')
-              .map((decimal) => BASE64_ALPHABET.charAt(Number(decimal)))
-              .join('')
-          : '',
-      )
+    else if (stage === 5) {
       setStage(6)
-      return
+      const decimals = text.split(' ')
+      let animatedText = ''
+      setText(animatedText)
+      for (const decimal of decimals) {
+        await delay()
+        animatedText += BASE64_ALPHABET.charAt(Number(decimal))
+        setText(animatedText)
+      }
     }
 
-    if (stage === 6) {
-      setText(text.padEnd(Math.ceil(text.length / 4) * 4, '='))
+    else if (stage === 6) {
       setStage(7)
+      const paddingNeeded = Math.ceil(text.length / 4) * 4 - text.length
+      let animatedText = text
+      for (let index = 0; index < paddingNeeded; index += 1) {
+        await delay()
+        animatedText += '='
+        setText(animatedText)
+      }
     }
+
+    setIsAnimating(false)
   }
 
   return (
@@ -96,11 +143,12 @@ function App() {
         name="text"
         placeholder="Enter some text..."
         value={text}
+        disabled={isAnimating}
         onChange={(event) => handleTextChange(event.target.value)}
       />
       {stage < 7 ? (
-        <button type="button" onClick={keepGoing} disabled={stage === 0 && !text}>
-          {stage === 0 ? 'Visualize' : 'Keep Going'}
+        <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
+          {isAnimating ? 'Converting...' : stage === 0 ? 'Visualize' : 'Keep Going'}
         </button>
       ) : (
         <button type="button" onClick={() => handleTextChange('')}>Start Over</button>

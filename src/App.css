@@ -53,6 +53,11 @@
   border-color: #3b72d9;
 }
 
+.text-entry textarea:disabled {
+  background: #eef0f4;
+  cursor: wait;
+}
+
 .text-entry button {
   justify-self: end;
   padding: 10px 16px;
