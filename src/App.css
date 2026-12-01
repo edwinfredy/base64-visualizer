@@ -58,6 +58,31 @@
   cursor: wait;
 }
 
+.conversion-display {
+  min-height: 80px;
+  padding: 14px 16px;
+  border: 1px solid #cbd0d9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.conversion-stage {
+  margin: 8px 0 -4px;
+  color: #20242c;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.conversion-result {
+  display: block;
+  min-height: 1.5em;
+  color: #20242c;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .text-entry button {
   justify-self: end;
   padding: 10px 16px;
