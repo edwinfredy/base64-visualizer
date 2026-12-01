@@ -20,6 +20,10 @@ function App() {
   const [stage, setStage] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const timers = useRef<number[]>([])
+  const pendingDelayRef = useRef<(() => void) | null>(null)
+  const pendingDelayTimerRef = useRef<number | null>(null)
+  const skipRemainingDelaysRef = useRef(false)
+  const [canSpeedUp, setCanSpeedUp] = useState(false)
 
   const stages = [
     'Enter Some Text',
@@ -43,10 +47,28 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!isAnimating) {
+      setCanSpeedUp(false)
+      return
+    }
+
+    const timer = window.setTimeout(() => setCanSpeedUp(true), 2000)
+    return () => window.clearTimeout(timer)
+  }, [isAnimating])
+
   function delay() {
+    if (skipRemainingDelaysRef.current) return Promise.resolve()
+
     return new Promise<void>((resolve) => {
-      const timer = window.setTimeout(() => resolve(), 500)
+      const timer = window.setTimeout(() => {
+        pendingDelayRef.current = null
+        pendingDelayTimerRef.current = null
+        resolve()
+      }, 500)
       timers.current.push(timer)
+      pendingDelayRef.current = resolve
+      pendingDelayTimerRef.current = timer
     })
   }
 
@@ -95,6 +117,8 @@ function App() {
 
   async function keepGoing() {
     if (isAnimating) return
+    skipRemainingDelaysRef.current = false
+    setCanSpeedUp(false)
     setIsAnimating(true)
 
     if (stage === 0) {
@@ -212,6 +236,18 @@ function App() {
     setIsAnimating(false)
   }
 
+  function speedUp() {
+    skipRemainingDelaysRef.current = true
+    if (pendingDelayRef.current) {
+      if (pendingDelayTimerRef.current !== null) {
+        window.clearTimeout(pendingDelayTimerRef.current)
+        pendingDelayTimerRef.current = null
+      }
+      pendingDelayRef.current()
+      pendingDelayRef.current = null
+    }
+  }
+
   let finalBase64CharacterIndex = 0
   const finalOutput = Array.from(visualizedText, (character, index) => {
     if (character === ' ') return character
@@ -312,13 +348,18 @@ function App() {
                   : visualizedText}
           </output>
         </div>
-        {stage < 8 ? (
-          <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
-            {isAnimating ? 'Converting...' : stage === 0 ? 'Visualize' : 'Keep Going'}
-          </button>
-        ) : (
-          <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
-        )}
+        <div className="conversion-actions">
+          {isAnimating && canSpeedUp && (
+            <button className="speed-up-button" type="button" onClick={speedUp}>Speed Up</button>
+          )}
+          {stage < 8 ? (
+            <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
+              {isAnimating ? 'Converting...' : stage === 0 ? 'Visualize' : 'Keep Going'}
+            </button>
+          ) : (
+            <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
+          )}
+        </div>
       </main>
       <footer className="github-footer">
         <a
