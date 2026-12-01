@@ -23,11 +23,11 @@ function App() {
     'Enter Some Text',
     'Converting to Binary',
     'Removing Spaces',
-    'Dividing into groups of 6 bits',
-    'Padding last group to make 6 bits',
-    'Converting groups to decimal',
-    'Mapping decimals to Base64 characters',
-    'Adding final padding',
+    'Dividing Into Broups of 6 Bits',
+    'Padding Last Group to Make 6 Bits',
+    'Converting Groups to Decimal',
+    'Mapping Decimals to Base64 Characters',
+    'Adding Final Padding',
   ]
   const divisionGroups = visualizedText.split(' ')
 
