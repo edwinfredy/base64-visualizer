@@ -11,6 +11,7 @@ function App() {
   const [text, setText] = useState('')
   const [visualizedText, setVisualizedText] = useState('')
   const [characterColors, setCharacterColors] = useState<string[]>([])
+  const [sextetColors, setSextetColors] = useState<string[]>([])
   const [binarySegments, setBinarySegments] = useState<string[]>([])
   const [binaryConvertedCount, setBinaryConvertedCount] = useState(0)
   const [mergedSegmentCount, setMergedSegmentCount] = useState(0)
@@ -28,6 +29,7 @@ function App() {
     'Mapping decimals to Base64 characters',
     'Adding final padding',
   ]
+  const divisionGroups = visualizedText.split(' ')
 
   useEffect(() => {
     return () => {
@@ -76,6 +78,7 @@ function App() {
     setText(value)
     setVisualizedText('')
     setCharacterColors(nextCharacterColors)
+    setSextetColors([])
     setBinarySegments([])
     setBinaryConvertedCount(0)
     setMergedSegmentCount(0)
@@ -124,6 +127,7 @@ function App() {
       setStage(3)
       let animatedText = visualizedText
       const separatorCount = Math.floor((visualizedText.length - 1) / 6)
+      setSextetColors(Array.from({ length: separatorCount }, createHighlightColor))
       for (let index = 0; index < separatorCount; index += 1) {
         await delay()
         const insertionIndex = (index + 1) * 6 + index
@@ -239,7 +243,22 @@ function App() {
                           </span>
                         </span>
                       ))
-                : visualizedText}
+                : stage === 3
+                  ? divisionGroups.map((group, index) => (
+                      <span key={index}>
+                        {index > 0 && ' '}
+                        <span
+                          className="character-highlight"
+                          style={{
+                            backgroundColor:
+                              index < divisionGroups.length - 1 ? sextetColors[index] : characterColors[0],
+                          }}
+                        >
+                          {group}
+                        </span>
+                      </span>
+                    ))
+                  : visualizedText}
           </output>
         </div>
         {stage < 7 ? (
