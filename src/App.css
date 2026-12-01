@@ -74,3 +74,18 @@
   outline: 3px solid #a9c7ff;
   outline-offset: 2px;
 }
+
+.github-footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: #20242c;
+}
+
+.github-footer a:focus-visible {
+  outline: 3px solid #a9c7ff;
+  outline-offset: -3px;
+}
