@@ -23,7 +23,7 @@ function App() {
     'Enter Some Text',
     'Converting to Binary',
     'Removing Spaces',
-    'Dividing Into Broups of 6 Bits',
+    'Dividing Into Groups of 6 Bits',
     'Padding Last Group to Make 6 Bits',
     'Converting Groups to Decimal',
     'Mapping Decimals to Base64 Characters',
