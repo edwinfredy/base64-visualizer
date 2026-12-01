@@ -12,6 +12,8 @@ function App() {
   const [visualizedText, setVisualizedText] = useState('')
   const [characterColors, setCharacterColors] = useState<string[]>([])
   const [sextetColors, setSextetColors] = useState<string[]>([])
+  const [finalPaddingColor, setFinalPaddingColor] = useState('')
+  const [encodedGroupCount, setEncodedGroupCount] = useState(0)
   const [binarySegments, setBinarySegments] = useState<string[]>([])
   const [binaryConvertedCount, setBinaryConvertedCount] = useState(0)
   const [mergedSegmentCount, setMergedSegmentCount] = useState(0)
@@ -28,8 +30,12 @@ function App() {
     'Converting Groups to Decimal',
     'Mapping Decimals to Base64 Characters',
     'Adding Final Padding',
+    'Removing Spaces',
   ]
   const divisionGroups = visualizedText.split(' ')
+  const hasFinalPadding =
+    stage === 7 && divisionGroups[divisionGroups.length - 1].startsWith('=')
+  const base64GroupCount = divisionGroups.length - (hasFinalPadding ? 1 : 0)
 
   useEffect(() => {
     return () => {
@@ -79,6 +85,8 @@ function App() {
     setVisualizedText('')
     setCharacterColors(nextCharacterColors)
     setSextetColors([])
+    setFinalPaddingColor('')
+    setEncodedGroupCount(0)
     setBinarySegments([])
     setBinaryConvertedCount(0)
     setMergedSegmentCount(0)
@@ -179,17 +187,53 @@ function App() {
     else if (stage === 6) {
       setStage(7)
       const base64CharacterCount = visualizedText.replace(/ /g, '').length
+      setEncodedGroupCount(base64CharacterCount)
       const paddingNeeded = (4 - (base64CharacterCount % 4)) % 4
+      setFinalPaddingColor(paddingNeeded > 0 ? createHighlightColor() : '')
       let animatedText = visualizedText
       for (let index = 0; index < paddingNeeded; index += 1) {
         await delay()
-        animatedText += '='
+        animatedText += index === 0 ? ' =' : '='
+        setVisualizedText(animatedText)
+      }
+    }
+
+    else if (stage === 7) {
+      setStage(8)
+      let animatedText = visualizedText
+      const spaceCount = visualizedText.split(' ').length - 1
+      for (let index = 0; index < spaceCount; index += 1) {
+        await delay()
+        animatedText = animatedText.replace(' ', '')
         setVisualizedText(animatedText)
       }
     }
 
     setIsAnimating(false)
   }
+
+  let finalBase64CharacterIndex = 0
+  const finalOutput = Array.from(visualizedText, (character, index) => {
+    if (character === ' ') return character
+
+    const isPadding = character === '='
+    const backgroundColor = isPadding
+      ? finalPaddingColor
+      : finalBase64CharacterIndex < encodedGroupCount - 1
+        ? sextetColors[finalBase64CharacterIndex]
+        : characterColors[0]
+    if (!isPadding) finalBase64CharacterIndex += 1
+
+    return (
+      <span
+        className="character-highlight"
+        key={index}
+        style={{ backgroundColor }}
+      >
+        {character}
+      </span>
+    )
+  })
 
   return (
     <>
@@ -244,7 +288,7 @@ function App() {
                           </span>
                         </span>
                       ))
-                : stage === 3 || stage === 4 || stage === 5 || stage === 6
+                : stage === 3 || stage === 4 || stage === 5 || stage === 6 || stage === 7
                   ? divisionGroups.map((group, index) => (
                       <span key={index}>
                         {index > 0 && ' '}
@@ -252,17 +296,23 @@ function App() {
                           className="character-highlight"
                           style={{
                             backgroundColor:
-                              index < divisionGroups.length - 1 ? sextetColors[index] : characterColors[0],
+                              stage === 7 && group.startsWith('=')
+                                ? finalPaddingColor
+                                : index < base64GroupCount - 1
+                                  ? sextetColors[index]
+                                  : characterColors[0],
                           }}
                         >
                           {group}
                         </span>
                       </span>
                     ))
+                  : stage === 8
+                    ? finalOutput
                   : visualizedText}
           </output>
         </div>
-        {stage < 7 ? (
+        {stage < 8 ? (
           <button type="button" onClick={keepGoing} disabled={isAnimating || (stage === 0 && !text)}>
             {isAnimating ? 'Converting...' : stage === 0 ? 'Visualize' : 'Keep Going'}
           </button>
