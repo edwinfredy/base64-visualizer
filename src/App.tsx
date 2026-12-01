@@ -5,99 +5,106 @@ const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 
 function App() {
   const [text, setText] = useState('')
-  const [binary, setBinary] = useState('')
-  const [binaryWithoutSpaces, setBinaryWithoutSpaces] = useState('')
-  const [groupsOfSix, setGroupsOfSix] = useState('')
-  const [paddedGroups, setPaddedGroups] = useState('')
-  const [decimalGroups, setDecimalGroups] = useState('')
-  const [base64Characters, setBase64Characters] = useState('')
-  const [finalBase64, setFinalBase64] = useState('')
+  const [stage, setStage] = useState(0)
 
-  function visualize() {
-    const bytes = new TextEncoder().encode(text)
-    setBinary(Array.from(bytes, (byte) => byte.toString(2).padStart(8, '0')).join(' '))
+  const stages = [
+    'Enter Some Text',
+    'Converting to Binary',
+    'Removing Spaces',
+    'Dividing into groups of 6 bits',
+    'Padding last group to make 6 bits',
+    'Converting groups to decimal',
+    'Mapping decimals to Base64 characters',
+    'Adding final padding',
+  ]
+
+  function handleTextChange(value: string) {
+    setText(value)
+    setStage(0)
   }
 
-  function padLastGroup() {
-    const groups = groupsOfSix.split(' ')
-    const lastGroupIndex = groups.length - 1
-    if (groups[lastGroupIndex]) {
-      groups[lastGroupIndex] = groups[lastGroupIndex].padEnd(6, '0')
+  function keepGoing() {
+    if (stage === 0) {
+      const bytes = new TextEncoder().encode(text)
+      setText(Array.from(bytes, (byte) => byte.toString(2).padStart(8, '0')).join(' '))
+      setStage(1)
+      return
     }
-    setPaddedGroups(groups.join(' '))
-  }
 
-  function addFinalPadding() {
-    const characters = base64Characters.replaceAll(' ', '')
-    setFinalBase64(characters.padEnd(Math.ceil(characters.length / 4) * 4, '='))
+    if (stage === 1) {
+      setText(text.replaceAll(' ', ''))
+      setStage(2)
+      return
+    }
+
+    if (stage === 2) {
+      setText(text.match(/.{1,6}/g)?.join(' ') ?? '')
+      setStage(3)
+      return
+    }
+
+    if (stage === 3) {
+      const groups = text.split(' ')
+      const lastGroupIndex = groups.length - 1
+      if (groups[lastGroupIndex]) {
+        groups[lastGroupIndex] = groups[lastGroupIndex].padEnd(6, '0')
+      }
+      setText(groups.join(' '))
+      setStage(4)
+      return
+    }
+
+    if (stage === 4) {
+      setText(
+        text
+          ? text
+              .split(' ')
+              .map((group) => Number.parseInt(group, 2).toString(10))
+              .join(' ')
+          : '',
+      )
+      setStage(5)
+      return
+    }
+
+    if (stage === 5) {
+      setText(
+        text
+          ? text
+              .split(' ')
+              .map((decimal) => BASE64_ALPHABET.charAt(Number(decimal)))
+              .join('')
+          : '',
+      )
+      setStage(6)
+      return
+    }
+
+    if (stage === 6) {
+      setText(text.padEnd(Math.ceil(text.length / 4) * 4, '='))
+      setStage(7)
+    }
   }
 
   return (
     <main className="text-entry">
       <h1>Viz64</h1>
       <h2>A Simple Base64 Encoding Visualizer</h2>
-      <label htmlFor="text-input">Enter Some Text</label>
+      <label htmlFor="text-input">{stages[stage]}</label>
       <textarea
         id="text-input"
         name="text"
         placeholder="Enter some text..."
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => handleTextChange(event.target.value)}
       />
-      <button type="button" onClick={visualize}>Visualize</button>
-      <label htmlFor="binary-output">Converting to Binary</label>
-      <textarea id="binary-output" aria-label="Binary output" value={binary} readOnly />
-      <button type="button" onClick={() => setBinaryWithoutSpaces(binary.replaceAll(' ', ''))}>Keep Going</button>
-      <label htmlFor="remove-spaces">Removing Spaces</label>
-      <textarea id="remove-spaces" aria-label="Removing Spaces output" value={binaryWithoutSpaces} readOnly />
-      <button
-        type="button"
-        onClick={() => setGroupsOfSix(binaryWithoutSpaces.match(/.{1,6}/g)?.join(' ') ?? '')}
-      >
-        Keep Going
-      </button>
-      <label htmlFor="groups-of-six">Dividing into groups of 6 bits</label>
-      <textarea id="groups-of-six" aria-label="Groups of 6 bits output" value={groupsOfSix} readOnly />
-      <button type="button" onClick={padLastGroup}>Keep Going</button>
-      <label htmlFor="padded-group">Padding last group to make 6 bits</label>
-      <textarea id="padded-group" aria-label="Padded group output" value={paddedGroups} readOnly />
-      <button
-        type="button"
-        onClick={() =>
-          setDecimalGroups(
-            paddedGroups
-              ? paddedGroups
-                  .split(' ')
-                  .map((group) => Number.parseInt(group, 2).toString(10))
-                  .join(' ')
-              : '',
-          )
-        }
-      >
-        Keep Going
-      </button>
-      <label htmlFor="decimal-groups">Converting groups to decimal</label>
-      <textarea id="decimal-groups" aria-label="Decimal groups output" value={decimalGroups} readOnly />
-      <button
-        type="button"
-        onClick={() =>
-          setBase64Characters(
-            decimalGroups
-              ? decimalGroups
-                  .split(' ')
-                  .map((decimal) => BASE64_ALPHABET.charAt(Number(decimal)))
-                  .join(' ')
-              : '',
-          )
-        }
-      >
-        Keep Going
-      </button>
-      <label htmlFor="base64-characters">Mapping decimals to base64 Characters</label>
-      <textarea id="base64-characters" aria-label="Base64 characters output" value={base64Characters} readOnly />
-      <button type="button" onClick={addFinalPadding}>Keep Going</button>
-      <label htmlFor="final-padding">Adding final padding</label>
-      <textarea id="final-padding" aria-label="Final padding output" value={finalBase64} readOnly />
+      {stage < 7 ? (
+        <button type="button" onClick={keepGoing} disabled={stage === 0 && !text}>
+          {stage === 0 ? 'Visualize' : 'Keep Going'}
+        </button>
+      ) : (
+        <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
+      )}
     </main>
   )
 }
