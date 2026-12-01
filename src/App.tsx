@@ -24,7 +24,7 @@ function App() {
     'Converting to Binary',
     'Removing Spaces',
     'Dividing Into Groups of 6 Bits',
-    'Padding Last Group to Make 6 Bits',
+    'Padding Last Group to Make 6 Bits (if needed)',
     'Converting Groups to Decimal',
     'Mapping Decimals to Base64 Characters',
     'Adding Final Padding',
@@ -169,16 +169,17 @@ function App() {
         await delay()
         const decimal = decimals[index]
         const character = BASE64_ALPHABET.charAt(Number(decimal))
-        const replacedLength = decimal.length + (index < decimals.length - 1 ? 1 : 0)
+        const replacedLength = decimal.length
         animatedText = `${animatedText.slice(0, offset)}${character}${animatedText.slice(offset + replacedLength)}`
         setVisualizedText(animatedText)
-        offset += character.length
+        offset += character.length + (index < decimals.length - 1 ? 1 : 0)
       }
     }
 
     else if (stage === 6) {
       setStage(7)
-      const paddingNeeded = Math.ceil(visualizedText.length / 4) * 4 - visualizedText.length
+      const base64CharacterCount = visualizedText.replace(/ /g, '').length
+      const paddingNeeded = (4 - (base64CharacterCount % 4)) % 4
       let animatedText = visualizedText
       for (let index = 0; index < paddingNeeded; index += 1) {
         await delay()
@@ -243,7 +244,7 @@ function App() {
                           </span>
                         </span>
                       ))
-                : stage === 3
+                : stage === 3 || stage === 4 || stage === 5 || stage === 6
                   ? divisionGroups.map((group, index) => (
                       <span key={index}>
                         {index > 0 && ' '}
