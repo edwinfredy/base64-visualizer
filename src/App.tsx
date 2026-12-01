@@ -73,13 +73,13 @@ function App() {
 
     else if (stage === 2) {
       setStage(3)
-      const groups = text.match(/.{1,6}/g) ?? []
-      let animatedText = ''
-      setText(animatedText)
-      for (const group of groups) {
+      let animatedText = text
+      const separatorCount = Math.floor((text.length - 1) / 6)
+      for (let index = 0; index < separatorCount; index += 1) {
         await delay()
-        animatedText += `${group} `
-        setText(animatedText.trimEnd())
+        const insertionIndex = (index + 1) * 6 + index
+        animatedText = `${animatedText.slice(0, insertionIndex)} ${animatedText.slice(insertionIndex)}`
+        setText(animatedText)
       }
     }
 
@@ -110,12 +110,16 @@ function App() {
     else if (stage === 5) {
       setStage(6)
       const decimals = text.split(' ')
-      let animatedText = ''
-      setText(animatedText)
-      for (const decimal of decimals) {
+      let animatedText = text
+      let offset = 0
+      for (let index = 0; index < decimals.length; index += 1) {
         await delay()
-        animatedText += BASE64_ALPHABET.charAt(Number(decimal))
+        const decimal = decimals[index]
+        const character = BASE64_ALPHABET.charAt(Number(decimal))
+        const replacedLength = decimal.length + (index < decimals.length - 1 ? 1 : 0)
+        animatedText = `${animatedText.slice(0, offset)}${character}${animatedText.slice(offset + replacedLength)}`
         setText(animatedText)
+        offset += character.length
       }
     }
 
